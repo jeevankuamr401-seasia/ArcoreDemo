@@ -49,7 +49,7 @@ class MainFragment : Fragment(R.layout.fragment_main) {
 
     private suspend fun loadModels() {
         model = ModelRenderable.builder()
-            .setSource(context, Uri.parse("models/halloween.glb"))
+            .setSource(context, Uri.parse("models/pc_desktop_set.glb"))
             .setIsFilamentGltf(true)
             .await()
         modelView = ViewRenderable.builder()
@@ -58,7 +58,7 @@ class MainFragment : Fragment(R.layout.fragment_main) {
     }
 
     private fun onTapPlane(hitResult: HitResult, plane: Plane, motionEvent: MotionEvent) {
-        if (model == null || modelView == null) {
+        /*if (model == null || modelView == null) {
             Toast.makeText(context, "Loading...", Toast.LENGTH_SHORT).show()
             return
         }
@@ -78,6 +78,33 @@ class MainFragment : Fragment(R.layout.fragment_main) {
                     renderable = modelView
                 })
             })
-        })
+        })*/
+
+        // Create anchor
+        val anchorNode = AnchorNode(hitResult.createAnchor())
+        scene.addChild(anchorNode)
+
+        // Create transformable node with scale gestures
+        val transformableNode = TransformableNode(arFragment.transformationSystem).apply {
+            renderable = model
+            renderableInstance.setCulling(false)
+            renderableInstance.animate(true).start()
+
+            // Enable pinch-to-scale
+            scaleController.minScale = 0.05f   // minimum zoom-out size
+            scaleController.maxScale = 3.0f   // maximum zoom-in size
+
+            setParent(anchorNode)
+
+            // Add info card above the model
+            addChild(Node().apply {
+                localPosition = Vector3(0.0f, 1f, 0.0f)
+                localScale = Vector3(0.7f, 0.7f, 0.7f)
+                renderable = modelView
+            })
+        }
+
+        // Important: select the node so gestures work immediately
+        arFragment.transformationSystem.selectNode(transformableNode)
     }
 }
